@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Guidance Network | PathFinder AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="js/theme.js"></script>
+    <style>
+        /* CSS specifically for the guidance layout */
+        body { background: var(--bg-primary); }
+        .guidance-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            display: grid;
+            grid-template-columns: 240px 1fr 280px;
+            gap: 2rem;
+            min-height: calc(100vh - 80px); /* minus navbar */
+        }
+        
+        /* Left Sidebar */
+        .sidebar-left { position: sticky; top: 100px; height: fit-content; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: var(--radius-sm); color: var(--text-primary);
+            font-weight: 500; transition: var(--transition); margin-bottom: 5px;
+            cursor: pointer;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: var(--accent-light); color: var(--accent-primary);
+        }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* Main Feed */
+        .feed-main { display: flex; flex-direction: column; gap: 1.5rem; }
+        .create-post { margin-bottom: 1rem; }
+        
+        .create-post-input {
+            width: 100%; padding: 1rem; border: none; background: transparent;
+            font-size: 1rem; color: var(--text-primary); outline: none;
+            resize: none; font-family: inherit;
+        }
+        .create-post-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 1rem; border-top: 1px solid var(--border-color);
+        }
+
+        .post-card { display: flex; flex-direction: column; gap: 1rem; }
+        .post-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .post-meta p { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+        .post-meta span { font-size: 0.75rem; color: var(--text-secondary); }
+        .post-content h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+        .post-content p { font-size: 0.95rem; margin-bottom: 1rem; }
+        
+        .ai-verified-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(40, 167, 69, 0.1); color: var(--success);
+            padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+            border: 1px solid rgba(40, 167, 69, 0.2); margin-top: 10px;
+        }
+        
+        .ai-answer {
+            background: var(--bg-primary); border-left: 3px solid var(--success);
+            padding: 1rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            margin-top: 1rem; font-size: 0.9rem; box-shadow: var(--shadow-inner);
+        }
+
+        .post-actions {
+            display: flex; gap: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);
+        }
+        .action-btn {
+            background: none; border: none; color: var(--text-secondary);
+            font-size: 0.9rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px;
+            transition: var(--transition); padding: 5px 10px; border-radius: var(--radius-sm);
+        }
+        .action-btn:hover { color: var(--accent-primary); background: var(--accent-light); }
+
+        /* Right Sidebar */
+        .sidebar-right { position: sticky; top: 100px; height: fit-content; display: flex; flex-direction: column; gap: 1.5rem; }
+        .widget { padding: 1.5rem; }
+        .widget h3 { font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+        .stats-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+        .stats-row:last-child { border-bottom: none; }
+        .stats-label { font-size: 0.85rem; color: var(--text-secondary); }
+        .stats-value { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+
+        .tag-pill {
+            display: inline-block; padding: 4px 10px; background: var(--bg-primary);
+            border-radius: 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
+            margin: 0 4px 8px 0; cursor: pointer; transition: var(--transition);
+            border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);
+        }
+        .tag-pill:hover { background: var(--accent-light); color: var(--accent-primary); border-color: var(--accent-primary); transform: translateY(-2px); }
+
+        @media (max-width: 1024px) { .guidance-container { grid-template-columns: 200px 1fr; } .sidebar-right { display: none; } }
+        @media (max-width: 768px) { .guidance-container { grid-template-columns: 1fr; } .sidebar-left { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" style="background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); padding: 1rem 0;">
+        <div class="container flex-between">
+            <a href="home.html" class="logo-text">
+                <i class="fa-solid fa-shapes"></i> PathFinder <span>AI</span>
+            </a>
+            <div class="nav-links" style="display: flex; gap: 1rem; align-items: center;">
+                <a href="home.html" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Back to Home</a>
+                <button onclick="window.storage && window.storage.logout()" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.9rem; border-color: #ff4d4d; color: #ff4d4d;"><i class="fa-solid fa-sign-out-alt"></i> Logout</button>
+                <div class="avatar" style="width: 35px; height: 35px; cursor: pointer;">U</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="guidance-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar-left">
+            <div class="nav-item active"><i class="fa-solid fa-house"></i> Home Feed</div>
+            <div class="nav-item"><i class="fa-solid fa-fire"></i> Trending</div>
+            <div class="nav-item"><i class="fa-solid fa-tags"></i> Tags</div>
+            <div class="nav-item"><i class="fa-solid fa-bookmark"></i> Saved</div>
+            <hr style="border-top: 1px solid var(--border-color); margin: 15px 0;">
+            <div class="nav-item"><i class="fa-solid fa-user"></i> My Profile</div>
+        </aside>
+
+        <!-- Main Feed -->
+        <main class="feed-main">
+            <!-- Create Post Box -->
+            <div class="card-3d create-post" style="padding: 0;">
+                <textarea class="create-post-input" rows="3" placeholder="What do you need guidance on today?"></textarea>
+                <div class="create-post-footer">
+                    <div style="display: flex; gap: 10px;">
+                        <button class="action-btn"><i class="fa-solid fa-image"></i> Asset</button>
+                        <button class="action-btn"><i class="fa-solid fa-hashtag"></i> Topic</button>
+                    </div>
+                    <button class="btn btn-primary" style="padding: 0.5rem 1.5rem;">Post</button>
+                </div>
+            </div>
+
+            <!-- Post 1 (AI Verified) -->
+            <div class="card-3d post-card">
+                <div class="post-header">
+                    <div class="user-info">
+                        <div class="avatar">A</div>
+                        <div class="post-meta">
+                            <p>Alex Chen</p>
+                            <span>2 hours ago &bull; #CareerGuidance</span>
+                        </div>
+                    </div>
+                    <button class="action-btn"><i class="fa-solid fa-ellipsis"></i></button>
+                </div>
+                <div class="post-content">
+                    <h3>Should I learn React or Angular in 2026?</h3>
+                    <p>I'm a computer science sophomore trying to decide which frontend framework to focus on for my upcoming internships. I see both being used, but which one has better long-term prospects right now?</p>
+                    
+                    <div class="ai-verified-badge"><i class="fa-solid fa-check-circle"></i> AI Verified Answer</div>
+                    <div class="ai-answer">
+                        <strong>PathFinder AI:</strong> Based on current industry trends in 2026, React continues to hold a larger market share overall, particularly for startups, mid-sized companies, and general web applications. It has a massive ecosystem (Next.js, Remix). Angular remains highly relevant, especially in large enterprise environments and banking sectors due to its opinionated structure. <br><br><strong>Recommendation:</strong> Start with React due to its gentler learning curve and higher volume of entry-level roles, then learn Angular's architectural concepts later if an enterprise role demands it.
+                    </div>
+                </div>
+                <div class="post-actions">
+                    <button class="action-btn"><i class="fa-regular fa-thumbs-up"></i> 124</button>
+                    <button class="action-btn"><i class="fa-regular fa-comment"></i> 18</button>
+                    <button class="action-btn"><i class="fa-regular fa-bookmark"></i> Save</button>
+                </div>
+            </div>
+
+            <!-- Post 2 (Community Answer) -->
+            <div class="card-3d post-card">
+                <div class="post-header">
+                    <div class="user-info">
+                        <div class="avatar">S</div>
+                        <div class="post-meta">
+                            <p>Sarah Johnson</p>
+                            <span>5 hours ago &bull; #DSA</span>
+                        </div>
+                    </div>
+                    <button class="action-btn"><i class="fa-solid fa-ellipsis"></i></button>
+                </div>
+                <div class="post-content">
+                    <h3>How much LeetCode is enough for tier-1 companies?</h3>
+                    <p>I've solved around 150 questions (mostly medium). Should I keep grinding or focus more on my development projects now? I feel like I'm neglecting my portfolio.</p>
+                </div>
+                <div class="post-actions">
+                    <button class="action-btn"><i class="fa-regular fa-thumbs-up"></i> 89</button>
+                    <button class="action-btn"><i class="fa-regular fa-comment"></i> 45</button>
+                    <button class="action-btn"><i class="fa-regular fa-bookmark"></i> Save</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="sidebar-right">
+            <!-- User Stats Widget -->
+            <div class="card-3d widget">
+                <h3><i class="fa-solid fa-trophy" style="color: #ffbd2e;"></i> My Reputation</h3>
+                <div class="stats-row">
+                    <span class="stats-label">Total Points</span>
+                    <span class="stats-value" style="color: var(--accent-primary);">1,250 XP</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Current Rank</span>
+                    <span class="stats-value">Guidance Seeker</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Questions Asked</span>
+                    <span class="stats-value">4</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Helpful Answers</span>
+                    <span class="stats-value">12</span>
+                </div>
+            </div>
+
+            <!-- Trending Tags Widget -->
+            <div class="card-3d widget">
+                <h3><i class="fa-solid fa-chart-line" style="color: var(--info);"></i> Trending Tags</h3>
+                <div style="margin-top: 10px;">
+                    <span class="tag-pill">#web-dev</span>
+                    <span class="tag-pill">#machine-learning</span>
+                    <span class="tag-pill">#internships</span>
+                    <span class="tag-pill">#DSA</span>
+                    <span class="tag-pill">#resume-review</span>
+                    <span class="tag-pill">#system-design</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</body>
+</html>

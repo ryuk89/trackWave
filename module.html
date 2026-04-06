@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Module - PathFinder AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .module-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 400px;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg-primary);
+        }
+
+        /* Top Bar */
+        .module-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            z-index: 50;
+        }
+
+        /* Main Content Area */
+        .content-area {
+            margin-top: 70px;
+            height: calc(100vh - 70px);
+            padding: 2.5rem;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .lesson-content {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            padding: 3rem;
+            box-shadow: var(--shadow-sm);
+            line-height: 1.8;
+            font-size: 1.05rem;
+            position: relative;
+        }
+
+        .lesson-content h2,
+        .lesson-content h3 {
+            color: var(--text-primary);
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .lesson-content pre {
+            background: #2b2d42;
+            color: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            font-family: monospace;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .lesson-skeleton {
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .skeleton-title {
+            height: 30px;
+            width: 60%;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .skeleton-text {
+            height: 16px;
+            width: 100%;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 0.8rem;
+        }
+
+        .skeleton-block {
+            height: 150px;
+            width: 100%;
+            background: var(--border-color);
+            border-radius: 8px;
+            margin: 2rem 0;
+        }
+
+        .complete-bar {
+            position: sticky;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            border: var(--glass-border);
+            text-align: center;
+            margin-top: 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Right Sidebar Panel (Tutor / Notes) */
+        .right-panel {
+            margin-top: 70px;
+            height: calc(100vh - 70px);
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .panel-tab.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        /* Tutor Chat Styles (reusing some from onboarding) */
+        .tutor-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .tutor-messages {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 1.5rem;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tutor-input-area {
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .message {
+            display: inline-block;
+            max-width: 90%;
+            padding: 0.8rem 1.2rem;
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+            word-wrap: break-word;
+        }
+
+        .message.bot {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.user {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            border: 1px solid rgba(193, 18, 31, 0.2);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Loading indicator inside tutor */
+        .tutor-typing {
+            display: flex;
+            gap: 4px;
+            padding: 8px;
+        }
+
+        .tdot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .tdot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .tdot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        /* Notes Styles */
+        .notes-container {
+            display: none;
+            padding: 1.5rem;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            background: var(--bg-primary);
+            /* adjusted note feel */
+        }
+
+        .note-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow-sm);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .autogenerate-btn {
+            width: 100%;
+            background: transparent;
+            border: 2px dashed #d1c4a5;
+            color: #a39268;
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .autogenerate-btn:hover {
+            background: rgba(209, 196, 165, 0.2);
+            border-color: #a39268;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Verification / Quiz Sections */
+        .verification-section {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 2px dashed var(--border-color);
+            display: none;
+        }
+
+        .challenge-box {
+            background: linear-gradient(135deg, rgba(29, 53, 87, 0.1), rgba(193, 18, 31, 0.05));
+            border: 1px solid var(--accent-primary);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .challenge-box h3 {
+            margin-top: 0;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quiz-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .quiz-question {
+            margin-bottom: 2rem;
+        }
+
+        .quiz-question h4 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-option {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--accent-primary);
+            background: var(--accent-light);
+        }
+
+        .quiz-option.selected {
+            border-color: var(--accent-primary);
+            background: var(--accent-light);
+            border-width: 2px;
+        }
+
+        .quiz-option.correct {
+            border-color: var(--success);
+            background: rgba(43, 147, 72, 0.1);
+        }
+
+        .quiz-option.incorrect {
+            border-color: #ff5f56;
+            background: rgba(255, 95, 86, 0.1);
+        }
+
+        .quiz-submit-btn {
+            width: 100%;
+            margin-top: 1.5rem;
+            padding: 1rem;
+        }
+
+        .quiz-feedback {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            display: none;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        @media (max-width: 1024px) {
+            .module-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .right-panel {
+                display: none;
+            }
+
+            /* On mobile, we might need a slide-over panel */
+        }
+    </style>
+    <!-- Added Theme logic -->
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="module-header">
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <a href="roadmap.html" class="btn btn-outline" style="padding: 0.5rem 1rem;">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </a>
+            <div>
+                <span class="badge" id="module-day-badge">DAY -</span>
+                <h3 id="module-title" style="margin: 0; font-size: 1.1rem; display: inline-block; margin-left: 10px;">
+                    Loading Topic...</h3>
+            </div>
+        </div>
+        <div id="streak-header" style="font-weight: 700; color: #ff5f56; display: flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-fire"></i> <span>0</span>
+        </div>
+    </header>
+
+    <div class="module-layout">
+        <!-- Main Content -->
+        <main class="content-area" id="content-scroll">
+            <div class="lesson-content" id="lesson-container">
+                <!-- Skeleton Loader -->
+                <div class="lesson-skeleton" id="skeleton-loader">
+                    <div class="skeleton-title"></div>
+                    <div class="skeleton-text"></div>
+                    <div class="skeleton-text"></div>
+                    <div class="skeleton-text" style="width: 80%;"></div>
+                    <div class="skeleton-block"></div>
+                </div>
+
+                <!-- Lesson HTML goes here -->
+                <div id="lesson-body" style="display:none;"></div>
+
+                <!-- Verification Section -->
+                <div class="verification-section" id="verification-section">
+                    <div class="challenge-box" id="challenge-container">
+                        <h3><i class="fa-solid fa-code"></i> Coding Challenge</h3>
+                        <p id="challenge-desc">Loading challenge...</p>
+                        <a href="#" target="_blank" id="challenge-link" class="btn btn-outline"
+                            style="margin-top: 10px; display: inline-block;">View Problem</a>
+                    </div>
+
+                    <div class="quiz-container" id="quiz-container">
+                        <h3 style="margin-top: 0; margin-bottom: 1.5rem;"><i class="fa-solid fa-clipboard-question"></i>
+                            Knowledge Check</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 2rem;">You must answer all questions
+                            correctly to mark this module as completed.</p>
+
+                        <div id="quiz-questions-area">
+                            <!-- Questions injected via JS -->
+                            <div style="text-align: center; color: var(--text-secondary);"><i
+                                    class="fa-solid fa-spinner fa-spin"></i> Generating Quiz...</div>
+                        </div>
+
+                        <button class="btn btn-primary quiz-submit-btn" id="quiz-submit-btn" style="display: none;"
+                            onclick="submitQuiz()">Submit Answers</button>
+                        <div class="quiz-feedback" id="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="complete-bar" id="complete-bar" style="display:none;">
+                    <div>
+                        <p style="margin:0; font-weight: 600;">Finished reading and passed the quiz?</p>
+                        <p style="margin:0; font-size: 0.8rem; color: var(--text-secondary);">Mark as complete to update
+                            your roadmap and earn XP.</p>
+                    </div>
+                    <button class="btn btn-primary" id="mark-complete-btn" onclick="markCompleted()" disabled
+                        style="opacity: 0.5; cursor: not-allowed;"><i class="fa-solid fa-lock"></i> Pass Quiz to
+                        Complete</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Side Panel -->
+        <aside class="right-panel">
+            <div class="panel-tabs">
+                <div class="panel-tab active" id="tab-tutor" onclick="switchTab('tutor')"><i
+                        class="fa-solid fa-robot"></i> AI Tutor</div>
+                <div class="panel-tab" id="tab-notes" onclick="switchTab('notes')"><i
+                        class="fa-solid fa-note-sticky"></i> My Notes</div>
+            </div>
+
+            <!-- Tutor Container -->
+            <div class="tutor-container" id="tutor-view">
+                <div class="tutor-messages" id="tutor-chat">
+                    <div class="message bot">
+                        Hi! I'm your AI Tutor. I'm here to help you understand today's topic. <br><br>Need an example?
+                        Want me to simplify a concept? Just ask!
+                    </div>
+                </div>
+                <!-- Suggested actions -->
+                <div
+                    style="padding: 10px 1rem; display: flex; gap: 10px; overflow-x: auto; background: var(--bg-secondary); white-space: nowrap;">
+                    <button class="badge"
+                        style="background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-color); cursor:pointer;"
+                        onclick="setChatInput('Explain this simply')">Explain simply</button>
+                    <button class="badge"
+                        style="background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-color); cursor:pointer;"
+                        onclick="setChatInput('Give me a code example')">Code Example</button>
+                    <button class="badge"
+                        style="background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-color); cursor:pointer;"
+                        onclick="setChatInput('Give me a practice problem')">Practice</button>
+                </div>
+                <div class="tutor-input-area">
+                    <input type="text" id="tutorInput" class="input-control" placeholder="Ask a question..."
+                        style="margin:0; padding: 0.8rem 1rem;">
+                    <button class="btn btn-primary" id="tutorSend" style="padding: 0.8rem 1.2rem;"><i
+                            class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <!-- Notes Container -->
+            <div class="notes-container" id="notes-view">
+                <button class="autogenerate-btn" onclick="generateNotes()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Generate Notes from lesson
+                </button>
+
+                <div id="notes-list" style="margin-top: 1.5rem;">
+                    <!-- Notes injected here -->
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/ai-api.js"></script>
+    <script>
+        // Global variables for lesson context
+        let currentDayNum = localStorage.getItem('pf_current_day') || 1;
+        let currentTopic = localStorage.getItem('pf_current_topic') || 'Introduction';
+        let currentDesc = localStorage.getItem('pf_current_desc') || '';
+        let currentLevel = 'Beginner';
+        let lessonContentStr = ''; // store generated string for summarization context
+
+        document.getElementById('module-day-badge').innerText = `DAY ${currentDayNum}`;
+        document.getElementById('module-title').innerText = currentTopic;
+
+        // Load Header Stats
+        document.addEventListener('DOMContentLoaded', () => {
+            const stats = window.storage.getGamificationStats();
+            document.getElementById('streak-header').innerHTML = `<i class="fa-solid fa-fire"></i> <span>${stats.streak}</span>`;
+            if (window.storage.state.learning.currentLevel) {
+                currentLevel = window.storage.state.learning.currentLevel;
+            }
+
+            // Load previous notes if any exist for this day/topic
+            loadNotes();
+
+            // Generate or load content
+            fetchLessonContent();
+        });
+
+        // Global variables for verification
+        let quizData = null;
+        let selectedAnswers = [];
+
+        // 1. Fetch Lesson Content
+        async function fetchLessonContent() {
+            try {
+                // In a real app, we'd check if we already generated this (caching).
+                // For now, generate fresh from Ollama.
+                const htmlContent = await window.aiService.generateModuleContent(currentTopic, currentDesc, currentLevel);
+
+                // Remove formatting ticks if gemini adds them around HTML
+                let cleanHtml = htmlContent;
+                if (cleanHtml.includes('```html')) {
+                    cleanHtml = cleanHtml.replace(/```html/g, '').replace(/```/g, '').trim();
+                }
+
+                lessonContentStr = cleanHtml;
+                document.getElementById('skeleton-loader').style.display = 'none';
+
+                const lb = document.getElementById('lesson-body');
+                lb.innerHTML = cleanHtml;
+                lb.style.display = 'block';
+
+                document.getElementById('complete-bar').style.display = 'flex';
+                document.getElementById('verification-section').style.display = 'block';
+
+                // Fetch Quiz and Challenge in background
+                fetchQuizAndChallenge();
+
+            } catch (e) {
+                console.error(e);
+                document.getElementById('skeleton-loader').innerHTML = `
+                    <div style="color:var(--accent-primary); text-align:center;">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+                        <p>Error generating lesson. Please check your Gemini API Key and try again.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 1.5 Fetch Quiz & Challenge
+        async function fetchQuizAndChallenge() {
+            try {
+                const responseText = await window.aiService.generateQuizAndChallenge(currentTopic, currentDesc, currentLevel);
+
+                // Parse JSON
+                let rawJsonText = responseText;
+                if (rawJsonText.includes('```json')) {
+                    rawJsonText = rawJsonText.replace(/```json/g, '').replace(/```/g, '').trim();
+                }
+
+                const data = JSON.parse(rawJsonText);
+                quizData = data.quiz;
+                selectedAnswers = new Array(quizData.length).fill(-1);
+
+                // Populate Challenge
+                document.getElementById('challenge-desc').innerHTML = `<strong>${data.challenge.platform}:</strong> ${data.challenge.title} <br><br> ${data.challenge.description}`;
+                document.getElementById('challenge-link').href = data.challenge.link;
+                if (data.challenge.link === "#" || data.challenge.link.toLowerCase().includes("search")) {
+                    document.getElementById('challenge-link').innerText = "Search Problem";
+                    // Fallback url
+                    document.getElementById('challenge-link').href = `https://www.google.com/search?q=${encodeURIComponent(data.challenge.platform + ' ' + data.challenge.title)}`;
+                }
+
+                // Populate Quiz
+                const qa = document.getElementById('quiz-questions-area');
+                qa.innerHTML = '';
+
+                quizData.forEach((q, qIndex) => {
+                    const qDiv = document.createElement('div');
+                    qDiv.className = 'quiz-question';
+
+                    let optionsHtml = '';
+                    q.options.forEach((opt, optIndex) => {
+                        optionsHtml += `<div class="quiz-option" id="opt-${qIndex}-${optIndex}" onclick="selectOption(${qIndex}, ${optIndex})">
+                            <i class="fa-regular fa-circle" id="icon-${qIndex}-${optIndex}"></i> 
+                            ${opt}
+                        </div>`;
+                    });
+
+                    qDiv.innerHTML = `
+                        <h4>Q${qIndex + 1}: ${q.question}</h4>
+                        <div class="quiz-options">${optionsHtml}</div>
+                    `;
+                    qa.appendChild(qDiv);
+                });
+
+                document.getElementById('quiz-submit-btn').style.display = 'block';
+
+            } catch (e) {
+                console.error("Quiz Error", e);
+                document.getElementById('quiz-questions-area').innerHTML = `<p style="color:#ff5f56;">Error loading verification quiz. Please refresh to try again.</p>`;
+            }
+        }
+
+        function selectOption(qIndex, optIndex) {
+            selectedAnswers[qIndex] = optIndex;
+
+            // clear selections for this question
+            for (let i = 0; i < 4; i++) {
+                const optEl = document.getElementById(`opt-${qIndex}-${i}`);
+                if (optEl) {
+                    optEl.classList.remove('selected');
+                    document.getElementById(`icon-${qIndex}-${i}`).className = 'fa-regular fa-circle';
+                }
+            }
+
+            // set new selection
+            const selectedOpt = document.getElementById(`opt-${qIndex}-${optIndex}`);
+            selectedOpt.classList.add('selected');
+            document.getElementById(`icon-${qIndex}-${optIndex}`).className = 'fa-solid fa-circle-dot';
+        }
+
+        function submitQuiz() {
+            if (selectedAnswers.includes(-1)) {
+                alert("Please answer all questions before submitting.");
+                return;
+            }
+
+            let correctCount = 0;
+            const btn = document.getElementById('quiz-submit-btn');
+            const feedback = document.getElementById('quiz-feedback');
+
+            quizData.forEach((q, qIndex) => {
+                const userAns = selectedAnswers[qIndex];
+                const optEl = document.getElementById(`opt-${qIndex}-${userAns}`);
+                const iconEl = document.getElementById(`icon-${qIndex}-${userAns}`);
+
+                if (userAns === q.correctIndex) {
+                    correctCount++;
+                    optEl.classList.add('correct');
+                    iconEl.className = 'fa-solid fa-circle-check';
+                } else {
+                    optEl.classList.add('incorrect');
+                    iconEl.className = 'fa-solid fa-circle-xmark';
+                    // highlight correct one too
+                    const correctEl = document.getElementById(`opt-${qIndex}-${q.correctIndex}`);
+                    correctEl.classList.add('correct');
+                }
+
+                // disable all clicks for this question
+                for (let i = 0; i < 4; i++) {
+                    const o = document.getElementById(`opt-${qIndex}-${i}`);
+                    if (o) o.onclick = null;
+                }
+            });
+
+            feedback.style.display = 'block';
+            if (correctCount === quizData.length) {
+                feedback.className = 'quiz-feedback correct';
+                feedback.style.background = 'rgba(43, 147, 72, 0.1)';
+                feedback.style.color = 'var(--success)';
+                feedback.style.border = '1px solid var(--success)';
+                feedback.innerHTML = `🎉 Perfect Score! (${correctCount}/${quizData.length}) You have unlocked module completion!`;
+
+                btn.style.display = 'none';
+
+                // Unlock Completion
+                const completeBtn = document.getElementById('mark-complete-btn');
+                completeBtn.disabled = false;
+                completeBtn.style.opacity = '1';
+                completeBtn.style.cursor = 'pointer';
+                completeBtn.innerHTML = '<i class="fa-solid fa-check"></i> Mark as Completed (+50 XP)';
+            } else {
+                feedback.className = 'quiz-feedback incorrect';
+                feedback.style.background = 'rgba(255, 95, 86, 0.1)';
+                feedback.style.color = '#ff5f56';
+                feedback.style.border = '1px solid #ff5f56';
+                feedback.innerHTML = `⚠️ You scored ${correctCount}/${quizData.length}. Please refresh the page to retake the quiz!`;
+                btn.disabled = true;
+            }
+        }
+
+        // 2. Mark Completed Logic (XP & Streaks)
+        function markCompleted() {
+            // Update Roadmap Progress
+            const rm = window.storage.getCurrentRoadmap();
+            if (rm) {
+                if (!rm.progress) rm.progress = [];
+                if (!rm.progress.includes(parseInt(currentDayNum))) {
+                    rm.progress.push(parseInt(currentDayNum));
+                    window.storage._saveState(); // dirty save
+                }
+            }
+
+            // Add Gamification
+            window.storage.addXP(50); // specific module XP
+            const currentStreak = window.storage.updateStreak();
+
+            // Visual feedback
+            const btn = document.querySelector('.complete-bar .btn');
+            btn.innerHTML = `<i class="fa-solid fa-check-double"></i> Completed!`;
+            btn.style.background = 'var(--success)';
+            btn.style.boxShadow = 'none';
+            btn.disabled = true;
+
+            document.getElementById('streak-header').innerHTML = `<i class="fa-solid fa-fire"></i> <span>${currentStreak}</span>`;
+
+            // Optional redirect back
+            setTimeout(() => {
+                window.location.href = 'roadmap.html';
+            }, 1500);
+        }
+
+        // 3. Tab Switching
+        function switchTab(tab) {
+            document.getElementById('tab-tutor').classList.remove('active');
+            document.getElementById('tab-notes').classList.remove('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+
+            if (tab === 'tutor') {
+                document.getElementById('tutor-view').style.display = 'flex';
+                document.getElementById('notes-view').style.display = 'none';
+            } else {
+                document.getElementById('tutor-view').style.display = 'none';
+                document.getElementById('notes-view').style.display = 'block';
+            }
+        }
+
+        // 4. Tutor Chat Logic
+        const tutorInput = document.getElementById('tutorInput');
+        const tutorChat = document.getElementById('tutor-chat');
+
+        function setChatInput(text) {
+            tutorInput.value = text;
+            tutorInput.focus();
+        }
+
+        function appendTutorMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'bot'}`;
+            // Simple replace of code blocks for basic styling
+            let formattedText = text.replace(/```([\s\S]*?)```/g, '<pre style="margin:0; padding:10px; background:#2b2d42; color:#fff; border-radius:5px; font-size:0.8rem; overflow-x:auto;"><code>$1</code></pre>');
+            // Basic bold
+            formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            div.innerHTML = formattedText;
+            tutorChat.appendChild(div);
+            tutorChat.scrollTop = tutorChat.scrollHeight;
+        }
+
+        function appendTutorLoading() {
+            const div = document.createElement('div');
+            div.className = 'message bot tutor-typing';
+            div.id = 'tutor-loader';
+            div.innerHTML = '<div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>';
+            tutorChat.appendChild(div);
+            tutorChat.scrollTop = tutorChat.scrollHeight;
+            return div;
+        }
+
+        document.getElementById('tutorSend').addEventListener('click', async () => {
+            const text = tutorInput.value.trim();
+            if (!text) return;
+
+            appendTutorMessage(text, true);
+            tutorInput.value = '';
+
+            const loader = appendTutorLoading();
+
+            try {
+                // Pass the current lesson conceptually as context
+                const contextSummary = `Topic: ${currentTopic}. Level: ${currentLevel}. User is currently reading this module.`;
+                const response = await window.aiService.chatWithTutor(text, contextSummary);
+                loader.remove();
+                appendTutorMessage(response, false);
+                // Give small XP for asking questions!
+                window.storage.addXP(5);
+            } catch (e) {
+                loader.remove();
+                appendTutorMessage(`Error connecting to AI Tutor: ${e.message}`, false);
+            }
+        });
+
+        tutorInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') document.getElementById('tutorSend').click();
+        });
+
+        // 5. Notes Logic
+        async function generateNotes() {
+            if (!lessonContentStr) {
+                alert("Please wait for the lesson to finish loading first.");
+                return;
+            }
+
+            const btn = document.querySelector('.autogenerate-btn');
+            const originalInner = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Generating magical notes...`;
+            btn.disabled = true;
+
+            try {
+                // Use Ollama to summarize the generated lesson text
+                // Alternatively, we could summarize the chat history
+                const promptPayload = `Lesson Topic: ${currentTopic}\nLesson Body:\n${lessonContentStr}`;
+                let summarizedHtmlList = await window.aiService.summarizeIntoNotes(promptPayload);
+
+                // Clean HTML
+                if (summarizedHtmlList.includes('```html')) {
+                    summarizedHtmlList = summarizedHtmlList.replace(/```html/g, '').replace(/```/g, '').trim();
+                } else if (summarizedHtmlList.includes('```')) {
+                    summarizedHtmlList = summarizedHtmlList.replace(/```/g, '').trim();
+                }
+
+                const moduleId = `day_${currentDayNum}_${currentTopic.replace(/\s+/g, '_')}`;
+                window.storage.saveNote(moduleId, summarizedHtmlList);
+
+                btn.innerHTML = originalInner;
+                btn.disabled = false;
+
+                loadNotes(); // refresh UI
+
+            } catch (e) {
+                console.error(e);
+                btn.innerHTML = `Error. Try again.`;
+                setTimeout(() => { btn.innerHTML = originalInner; btn.disabled = false; }, 2000);
+            }
+        }
+
+        function loadNotes() {
+            const notesList = document.getElementById('notes-list');
+            notesList.innerHTML = '';
+
+            const moduleId = `day_${currentDayNum}_${currentTopic.replace(/\s+/g, '_')}`;
+            const myNotes = window.storage.state.notes.filter(n => n.moduleId === moduleId);
+
+            if (myNotes.length === 0) {
+                notesList.innerHTML = '<p style="text-align:center; color:var(--text-secondary); font-size:0.9rem;">No notes for this module yet.</p>';
+                return;
+            }
+
+            myNotes.forEach(note => {
+                const div = document.createElement('div');
+                div.className = 'note-card';
+                div.innerHTML = note.content;
+                notesList.prepend(div); // newest first
+            });
+        }
+    </script>
+</body>
+
+</html>

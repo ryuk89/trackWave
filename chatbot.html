@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Onboarding - PathFinder AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chat-container {
+            max-width: 800px;
+            margin: 40px auto;
+            height: calc(100vh - 150px);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            border: var(--glass-border);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--bg-primary);
+        }
+
+        .bot-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), #ff5f56);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chat-messages {
+            flex: 1;
+            min-height: 0;
+            padding: 2rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            background: var(--bg-primary);
+        }
+
+        .message {
+            display: inline-block;
+            max-width: 80%;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-md);
+            position: relative;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease-out;
+            word-wrap: break-word;
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: var(--bg-secondary);
+            border-bottom-left-radius: 4px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: var(--shadow-btn-red);
+        }
+
+        .chat-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .chat-option {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-xl);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .chat-option:hover {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .chat-input-area {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .chat-input:focus {
+            background: var(--bg-secondary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px var(--accent-light);
+        }
+
+        .send-btn {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: var(--transition);
+            box-shadow: var(--shadow-btn-red);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            background: var(--accent-hover);
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Loading indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        .main-nav {
+            padding: 1rem 2rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+    <!-- Added Theme logic -->
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+
+    <nav class="main-nav">
+        <a href="home.html" class="logo-text">
+            <i class="fa-solid fa-shapes"></i> PathFinder <span>AI</span>
+        </a>
+        <a href="dashboard.html" style="color: var(--text-secondary);"><i class="fa-solid fa-xmark"></i> Cancel</a>
+    </nav>
+
+    <div class="chat-container card-3d">
+        <div class="chat-header">
+            <div class="bot-avatar"><i class="fa-solid fa-robot"></i></div>
+            <div>
+                <h3 style="margin: 0; font-size: 1.1rem;">PathFinder AI</h3>
+                <p style="margin: 0; font-size: 0.8rem; color: var(--success);">Online • Planning Mode</p>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatWindow">
+            <!-- Messages injected here -->
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="userInput" class="chat-input" placeholder="Type your answer...">
+            <button id="sendBtn" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/ai-api.js"></script>
+    <script>
+        // State Machine for Onboarding
+        const stateMachine = {
+            step: 0,
+            data: {
+                skill: '',
+                weeks: '',
+                hours: '',
+                level: ''
+            }
+        };
+
+        const chatWindow = document.getElementById('chatWindow');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        function addMessage(text, sender, options = []) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${sender}`;
+            msgDiv.innerHTML = text;
+
+            if (options.length > 0 && sender === 'bot') {
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'chat-options';
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'chat-option';
+                    btn.innerText = opt;
+                    btn.onclick = () => handleUserInput(opt);
+                    optionsDiv.appendChild(btn);
+                });
+                msgDiv.appendChild(optionsDiv);
+            }
+
+            chatWindow.appendChild(msgDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.createElement('div');
+            typing.id = 'typingIndicator';
+            typing.className = 'message bot typing-indicator';
+            typing.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chatWindow.appendChild(typing);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return typing;
+        }
+
+        async function handleUserInput(text) {
+            if (!text.trim()) return;
+
+            // Remove any options if present for cleaner look after selection
+            const activeOptions = document.querySelectorAll('.chat-options');
+            activeOptions.forEach(opt => opt.style.display = 'none');
+
+            // Show user message
+            addMessage(text, 'user');
+            userInput.value = '';
+            userInput.focus();
+
+            // Process based on current step
+            if (stateMachine.step === 0) {
+                stateMachine.data.skill = text;
+                stateMachine.step = 1;
+                setTimeout(() => {
+                    addMessage(`Great! I can help you master **${text}**. <br><br>In how many **weeks** do you want to complete this?`, 'bot', ['4 weeks', '8 weeks', '12 weeks']);
+                }, 800);
+            }
+            else if (stateMachine.step === 1) {
+                stateMachine.data.weeks = text.replace(/[^0-9]/g, ''); // extract numbers
+                if (!stateMachine.data.weeks) stateMachine.data.weeks = "8"; // default 8
+
+                stateMachine.step = 2;
+                setTimeout(() => {
+                    addMessage(`Got it. And how many **hours per day** can you study?`, 'bot', ['1 hour/day', '2 hours/day', '4 hours/day']);
+                }, 800);
+            }
+            else if (stateMachine.step === 2) {
+                stateMachine.data.hours = text.replace(/[^0-9]/g, '');
+                if (!stateMachine.data.hours) stateMachine.data.hours = "2"; // default 2
+
+                stateMachine.step = 3;
+                setTimeout(() => {
+                    addMessage(`Finally, what is your **current skill level** with ${stateMachine.data.skill}?`, 'bot', ['Total Beginner', 'Intermediate', 'Advanced']);
+                }, 800);
+            }
+            else if (stateMachine.step === 3) {
+                stateMachine.data.level = text;
+                stateMachine.step = 4;
+
+                // Final step: Generate mock roadmap
+                generateRoadmap();
+            }
+        }
+
+        async function generateRoadmap() {
+            const typing = showTyping();
+
+            // Basic chat message to let user know
+            const updateMsg = document.createElement('div');
+            updateMsg.className = 'message bot';
+            updateMsg.innerHTML = `<em>Analyzing your profile and generating a custom roadmap using Gemini AI... This may take a few seconds.</em><br><br>🔧 Skill: ${stateMachine.data.skill} | ⏱️ ${stateMachine.data.weeks} weeks | 🧠 Level: ${stateMachine.data.level}`;
+            chatWindow.appendChild(updateMsg);
+
+            try {
+                // Save base info
+                window.storage.state.learning.targetSkill = stateMachine.data.skill;
+                window.storage.state.learning.totalDays = parseInt(stateMachine.data.weeks) * 7;
+                window.storage.state.learning.hoursPerDay = parseInt(stateMachine.data.hours);
+                window.storage.state.learning.currentLevel = stateMachine.data.level;
+
+                // Call Ollama
+                let rawJsonText = await window.aiService.generateRoadmap(
+                    stateMachine.data.skill,
+                    stateMachine.data.weeks,
+                    stateMachine.data.hours,
+                    stateMachine.data.level
+                );
+
+                // Clean the output (Ollama sometimes wraps JSON in markdown blocks)
+                if (rawJsonText.includes('```json')) {
+                    rawJsonText = rawJsonText.replace(/```json/g, '').replace(/```/g, '').trim();
+                }
+
+                // Parse to ensure it's valid
+                JSON.parse(rawJsonText);
+
+                // Save via storage manager
+                const roadmapId = window.storage.saveRoadmap(rawJsonText);
+
+                typing.remove();
+                addMessage(`🎉 **Roadmap Generated Successfully!** <br>I have created a day-by-day plan for you.`, 'bot');
+
+                setTimeout(() => {
+                    window.location.href = 'roadmap.html';
+                }, 2000);
+
+            } catch (e) {
+                console.error(e);
+                typing.remove();
+                addMessage(`❌ **Error generating roadmap:** ${e.message}<br><br>Check your Gemini API key and try again!`, 'bot');
+                // Allow them to try again
+                stateMachine.step = 3;
+            }
+        }
+
+        sendBtn.addEventListener('click', () => handleUserInput(userInput.value));
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleUserInput(userInput.value);
+        });
+
+        // Initialize Chat
+        document.addEventListener('DOMContentLoaded', () => {
+
+
+            setTimeout(() => {
+                addMessage(
+                    "Hi! I'm your AI Learning Mentor. I build custom, day-by-day learning roadmaps based on your goals.<br><br><b>What would you like to learn?</b>",
+                    'bot',
+                    ['Web Development', 'Python App Dev', 'Data Science', 'UI/UX Design']
+                );
+            }, 500);
+        });
+    </script>
+</body>
+
+</html>

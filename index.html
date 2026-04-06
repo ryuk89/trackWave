@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - PathFinder AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #e8e2dc 100%);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            padding: 3rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        .bg-shapes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            overflow: hidden;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(193, 18, 31, 0.05);
+            filter: blur(40px);
+        }
+
+        .shape-1 {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            right: -100px;
+        }
+
+        .shape-2 {
+            width: 300px;
+            height: 300px;
+            bottom: -50px;
+            left: -50px;
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 1.5rem 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .auth-divider span {
+            padding: 0 10px;
+        }
+
+        .btn-google {
+            width: 100%;
+            background: white;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-google img {
+            width: 20px;
+            margin-right: 10px;
+        }
+
+        .api-key-section {
+            background: rgba(43, 45, 66, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+        }
+    </style>
+    <!-- Added Theme logic -->
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+
+    <div class="login-container">
+        <div class="bg-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+        </div>
+
+        <div class="card-3d login-card">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <a href="home.html" class="logo-text"
+                    style="justify-content: center; font-size: 2rem; margin-bottom: 10px;">
+                    <i class="fa-solid fa-shapes"></i> PathFinder <span>AI</span>
+                </a>
+                <p>Welcome back! Let's resume your journey.</p>
+            </div>
+
+            <form id="loginForm">
+                <div id="step1">
+                    <div class="input-group" style="margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                            <label class="input-label">Gemini API Key <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-secondary);">(Optional)</span></label>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size: 0.8rem; color: var(--accent-primary); text-decoration: none;">Get Key <i class="fa-solid fa-external-link-alt" style="font-size: 0.7rem;"></i></a>
+                        </div>
+                        <input type="password" id="geminiKey" class="input-control" placeholder="AIza...">
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">Leave blank to use the default test key.</p>
+                    </div>
+                    <button type="button" id="nextBtn" class="btn btn-primary" style="width: 100%;">Next</button>
+                </div>
+
+                <div id="step2" style="display: none;">
+                    <button type="button" id="googleBtn" class="btn btn-google" style="margin-bottom: 1.5rem;">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"> Sign in with Google
+                    </button>
+
+                    <div class="auth-divider">
+                        <span>OR</span>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 1rem;">
+                        <label class="input-label">Username</label>
+                        <input type="text" id="username" class="input-control" placeholder="Enter username (or email)" required>
+                    </div>
+                    <div class="input-group" style="margin-bottom: 1rem;">
+                        <label class="input-label">Password</label>
+                        <input type="password" id="password" class="input-control" placeholder="Enter password" required>
+                    </div>
+                    <div class="input-group" id="confirmPassGroup" style="margin-bottom: 1rem; display: none;">
+                        <label class="input-label">Confirm Password</label>
+                        <input type="password" id="confirmPassword" class="input-control" placeholder="Confirm password">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;" id="actionBtn">Login & Continue</button>
+                    
+                    <div style="text-align: center; margin-top: 15px; font-size: 0.9rem;">
+                        <a href="#" id="toggleModeBtn" style="color: var(--accent-primary); text-decoration: none;">Don't have an account? Sign Up</a>
+                    </div>
+                    
+                    <button type="button" id="backBtn" class="btn" style="width: 100%; margin-top: 10px; background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color);">Back</button>
+                    <p id="errorMsg" style="color: #ff4d4d; font-size: 0.85rem; margin-top: 10px; display: none; text-align: center;">Error!</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Need minimal script to handle local storage connection -->
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const nextBtn = document.getElementById('nextBtn');
+        const backBtn = document.getElementById('backBtn');
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const errorMsg = document.getElementById('errorMsg');
+
+        nextBtn.addEventListener('click', () => {
+            const geminiKey = document.getElementById('geminiKey').value.trim();
+
+            if (geminiKey) {
+                if (window.storage) window.storage.setApiKeys(geminiKey);
+            }
+
+            step1.style.display = "none";
+            step2.style.display = "block";
+            
+            // In case we came back and errored
+            errorMsg.style.display = "none";
+        });
+
+        backBtn.addEventListener('click', () => {
+            step2.style.display = "none";
+            step1.style.display = "block";
+            errorMsg.style.display = "none";
+        });
+
+        let isSignUpMode = false;
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const confirmPassGroup = document.getElementById('confirmPassGroup');
+        const actionBtn = document.getElementById('actionBtn');
+        const googleBtn = document.getElementById('googleBtn');
+
+        googleBtn.addEventListener('click', async () => {
+             try {
+                errorMsg.style.display = "none";
+                const provider = new firebase.auth.GoogleAuthProvider();
+                const result = await window.firebaseAuth.signInWithPopup(provider);
+                const user = result.user;
+                
+                // Use email as unique identifier for Firestore if displayName is missing
+                const username = user.email || user.uid;
+
+                googleBtn.textContent = "Loading Data...";
+                googleBtn.disabled = true;
+
+                if (window.storage) {
+                    const found = await window.storage.loadFromFirebase(username);
+                    if (!found) {
+                        window.storage.state.user.name = username;
+                        // Use real name if available
+                        if (user.displayName) {
+                             // We keep username as email for ID, but can set a UI name later.
+                        }
+                        window.storage._saveState();
+                    }
+                }
+                window.location.href = 'home.html';
+             } catch (err) {
+                 errorMsg.textContent = "Google Sign-In Error: " + err.message;
+                 errorMsg.style.display = "block";
+                 googleBtn.disabled = false;
+                 googleBtn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"> Sign in with Google';
+             }
+        });
+
+        toggleModeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            isSignUpMode = !isSignUpMode;
+            if (isSignUpMode) {
+                confirmPassGroup.style.display = 'block';
+                actionBtn.textContent = 'Create Account';
+                toggleModeBtn.textContent = 'Already have an account? Login';
+            } else {
+                confirmPassGroup.style.display = 'none';
+                actionBtn.textContent = 'Login & Continue';
+                toggleModeBtn.textContent = "Don't have an account? Sign Up";
+            }
+            errorMsg.style.display = "none";
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim().toLowerCase();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (!username) {
+                errorMsg.textContent = "Please enter a username.";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            if (isSignUpMode && password !== confirmPassword) {
+                errorMsg.textContent = "Passwords do not match!";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            if (password.length < 6) {
+                errorMsg.textContent = "Password must be at least 6 characters long.";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            const submitBtn = actionBtn;
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = "Authenticating...";
+            submitBtn.disabled = true;
+            errorMsg.style.display = "none";
+
+            try {
+                // Ensure Firebase Auth is loaded
+                if (!window.firebaseAuth) {
+                    throw new Error("Firebase Authentication is not initialized.");
+                }
+
+                // If user types an email address, use it directly. Otherwise, fake it.
+                const finalEmail = username.includes('@') ? username : `${username}@pathfinder.ai`;
+                
+                if (isSignUpMode) {
+                    await window.firebaseAuth.createUserWithEmailAndPassword(finalEmail, password);
+                } else {
+                    await window.firebaseAuth.signInWithEmailAndPassword(finalEmail, password);
+                }
+
+                submitBtn.textContent = "Loading Data...";
+
+                // Since Auth passed, grab/create the respective data from Firestore
+                if (window.storage) {
+                    const found = await window.storage.loadFromFirebase(username);
+                    if (!found) {
+                        // Brand new user document needed in Firestore
+                        window.storage.state.user.name = username;
+                        window.storage._saveState();
+                    }
+                }
+                
+                // Success! Redirect to home
+                window.location.href = 'home.html';
+
+            } catch (err) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+                
+                if (err.code === 'auth/email-already-in-use') {
+                    errorMsg.textContent = "Username is already taken. Please choose another.";
+                } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+                    errorMsg.textContent = "Invalid username or password.";
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    errorMsg.textContent = "Email/Password sign-in is not enabled in Firebase Console. Please enable it.";
+                } else {
+                    errorMsg.textContent = "Error: " + err.message;
+                }
+                errorMsg.style.display = "block";
+            }
+        });
+    </script>
+</body>
+
+</html>

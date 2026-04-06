@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PathFinder AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* App layout and sidebar imported from style.css */
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a8c0ff, #3f2b96);
+        }
+
+        /* Dashboard Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: var(--shadow-inner);
+        }
+
+        .stat-icon.fire {
+            color: #ff5f56;
+        }
+
+        .stat-icon.star {
+            color: #ffbd2e;
+        }
+
+        .stat-icon.target {
+            color: var(--accent-primary);
+        }
+
+        .stat-details h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-details p {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        /* Today's Task */
+        .today-task-shell {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2.5rem;
+            border-left: 5px solid var(--accent-primary);
+        }
+
+        .progress-bar-bg {
+            height: 10px;
+            background: var(--bg-primary);
+            border-radius: 5px;
+            margin-top: 1rem;
+            overflow: hidden;
+            box-shadow: var(--shadow-inner);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), #ff5f56);
+            border-radius: 5px;
+            width: 0%;
+            /* Dynamic */
+            transition: width 1s ease-out;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <!-- Added Theme logic -->
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="home.html" class="logo-text">
+                <i class="fa-solid fa-shapes"></i> PathFinder <span>AI</span>
+            </a>
+
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link active"><i class="fa-solid fa-house"></i>
+                        Dashboard</a></li>
+                <li class="nav-item"><a href="roadmap.html" class="nav-link"><i class="fa-solid fa-map"></i> My
+                        Roadmap</a></li>
+                <li class="nav-item"><a href="javascript:void(0)" onclick="alert('AI Tutor Dashboard coming soon!')" class="nav-link"><i class="fa-solid fa-robot"></i> AI Tutor</a></li>
+                <li class="nav-item"><a href="javascript:void(0)" onclick="alert('Study Notes coming soon!')" class="nav-link"><i class="fa-solid fa-book-open"></i> Study Notes</a>
+                </li>
+            </ul>
+
+            <div style="margin-top: auto;">
+                <button class="btn btn-outline" style="width: 100%;"><i class="fa-solid fa-gear"></i> Settings</button>
+                <button onclick="window.storage.logout()" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-color: #ff4d4d; color: #ff4d4d;"><i class="fa-solid fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header-top">
+                <div>
+                    <h2 style="margin:0;">Welcome back, Student! 👋</h2>
+                    <p style="margin:0;">Let's crush today's goals.</p>
+                </div>
+                <div class="user-profile">
+                    <span class="badge badge-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;"><i
+                            class="fa-solid fa-bolt"></i> PRO</span>
+                    <div class="avatar"></div>
+                </div>
+            </header>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="card-3d stat-card">
+                    <div class="stat-icon fire"><i class="fa-solid fa-fire"></i></div>
+                    <div class="stat-details">
+                        <h4>Learning Streak</h4>
+                        <p id="streak-disp">0 Days</p>
+                    </div>
+                </div>
+                <div class="card-3d stat-card">
+                    <div class="stat-icon star"><i class="fa-solid fa-star"></i></div>
+                    <div class="stat-details">
+                        <h4>Total XP Points</h4>
+                        <p id="xp-disp">0 XP</p>
+                    </div>
+                </div>
+                <div class="card-3d stat-card" style="cursor: pointer;" onclick="window.location.href='roadmap.html'">
+                    <div class="stat-icon target"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="stat-details">
+                        <h4>Current Skill</h4>
+                        <p id="skill-disp" style="font-size: 1.2rem; margin-top: 5px;">Not Set</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Task Shell (will populate via JS if roadmap exists) -->
+            <div id="dashboard-content">
+                <div class="card-3d" style="text-align: center; padding: 4rem 2rem;">
+                    <i class="fa-solid fa-compass"
+                        style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+                    <h3>No Active Roadmap Found</h3>
+                    <p style="max-width: 400px; margin: 0 auto 1.5rem;">You need to tell PathFinder AI what you want to
+                        learn so it can build your daily plan.</p>
+                    <a href="chatbot.html" class="btn btn-primary">Generate My First Roadmap</a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load stats
+            const stats = window.storage.getGamificationStats();
+            document.getElementById('xp-disp').innerText = `${stats.xp} XP`;
+            document.getElementById('streak-disp').innerText = `${stats.streak} Days`;
+
+            // Check if roadmap exists
+            const currentRoadmap = window.storage.getCurrentRoadmap();
+
+            if (currentRoadmap && currentRoadmap.skill) {
+                document.getElementById('skill-disp').innerText = currentRoadmap.skill;
+
+                // Try to parse the roadmap data to find "today's task"
+                try {
+                    const parsedData = JSON.parse(currentRoadmap.data);
+
+                    // Simple logic: find first uncompleted day
+                    const completedDays = currentRoadmap.progress || [];
+                    let todaysTask = null;
+                    let targetStage = null;
+
+                    for (let stage of parsedData.stages) {
+                        for (let day of stage.days) {
+                            if (!completedDays.includes(day.dayNumber)) {
+                                todaysTask = day;
+                                targetStage = stage.stageName;
+                                break;
+                            }
+                        }
+                        if (todaysTask) break;
+                    }
+
+                    if (todaysTask) {
+                        // Calc total progress
+                        let totalDays = 0;
+                        parsedData.stages.forEach(s => totalDays += s.days.length);
+                        let progressPct = totalDays > 0 ? Math.round((completedDays.length / totalDays) * 100) : 0;
+
+                        document.getElementById('dashboard-content').innerHTML = `
+                            <div class="today-task-shell">
+                                <div class="flex-between">
+                                    <div>
+                                        <span class="badge" style="margin-bottom: 0.5rem;">Day ${todaysTask.dayNumber} • ${targetStage}</span>
+                                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">${todaysTask.topic}</h3>
+                                        <p style="color: var(--text-secondary); max-width: 600px;">${todaysTask.description}</p>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="startModule(${todaysTask.dayNumber}, '${todaysTask.topic.replace(/'/g, "\\'")}')">
+                                        <i class="fa-solid fa-play"></i> Start Lesson
+                                    </button>
+                                </div>
+                                <div style="margin-top: 1.5rem;">
+                                    <div class="flex-between" style="font-size: 0.85rem; font-weight: 600;">
+                                        <span>Roadmap Progress</span>
+                                        <span>${progressPct}%</span>
+                                    </div>
+                                    <div class="progress-bar-bg">
+                                        <div class="progress-bar-fill" style="width: ${progressPct}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+
+                        // Small animation delay for progress bar fill effect
+                        setTimeout(() => {
+                            const fills = document.querySelectorAll('.progress-bar-fill');
+                            fills.forEach(f => {
+                                const targetWidth = f.style.width;
+                                f.style.width = '0%';
+                                setTimeout(() => f.style.width = targetWidth, 100);
+                            });
+                        }, 100);
+
+                    } else {
+                        document.getElementById('dashboard-content').innerHTML = `
+                             <div class="today-task-shell" style="text-align: center;">
+                                <h3>🎉 Roadmap Completed!</h3>
+                                <p>You have finished all tasks in ${currentRoadmap.skill}.</p>
+                                <a href="chatbot.html" class="btn btn-primary">Start a New Topic</a>
+                             </div>
+                         `;
+                    }
+
+                } catch (e) {
+                    console.error("Error parsing roadmap json for dashboard", e);
+                }
+            }
+        });
+
+        // Navigation helper
+        function startModule(dayNumber, topic) {
+            // Save current context to localStorage to pick it up on the module page
+            localStorage.setItem('pf_current_day', dayNumber);
+            localStorage.setItem('pf_current_topic', topic);
+            window.location.href = 'module.html';
+        }
+    </script>
+</body>
+
+</html>
